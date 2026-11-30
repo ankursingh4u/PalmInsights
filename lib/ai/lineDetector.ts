@@ -8,6 +8,27 @@ export interface CVLine {
 
 export type CVLines = Record<"heart" | "head" | "life", CVLine>;
 
+/**
+ * Hand-geometry ratios (finger-length / palm-aspect) from MediaPipe
+ * landmarks, rounded to 1 decimal. Ratios instead of raw coordinates —
+ * cancels out camera distance/zoom, so the same physical hand photographed
+ * differently still produces the same values (verified against a real
+ * retake: identical at this precision), while still varying across
+ * genuinely different hands' proportions.
+ */
+export interface HandShape {
+  indexRatio: number;
+  ringRatio: number;
+  pinkyRatio: number;
+  thumbRatio: number;
+  aspectRatio: number;
+}
+
+export interface CVResult {
+  lines: CVLines;
+  shape: HandShape | null;
+}
+
 // The service itself answers in ~3-4s; this leaves headroom for cold-start
 // overhead (first contact with this host from a fresh Vercel lambda) without
 // silently dropping grounding on an otherwise-healthy request.
@@ -19,7 +40,7 @@ const DETECT_TIMEOUT_MS = 15_000;
  * to the LLM-only path rather than blocking the reading on this. Failures are
  * logged (not thrown) so a silent drop in grounding is visible in `vercel logs`.
  */
-export async function detectLinesCV(image: string): Promise<CVLines | null> {
+export async function detectLinesCV(image: string): Promise<CVResult | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), DETECT_TIMEOUT_MS);
   try {
@@ -38,7 +59,7 @@ export async function detectLinesCV(image: string): Promise<CVLines | null> {
       console.warn(`[lineDetector] no grounding: ${data.reason ?? "unknown"}`);
       return null;
     }
-    return data.lines as CVLines;
+    return { lines: data.lines as CVLines, shape: (data.shape as HandShape) ?? null };
   } catch (err) {
     console.error(`[lineDetector] call failed: ${(err as Error).message}`);
     return null;

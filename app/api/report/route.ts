@@ -59,15 +59,15 @@ export async function POST(req: NextRequest) {
           lines: ["life", "heart", "head", "fate"],
           report: true,
           allowPaid,
-          cvFacts: cvFactsPrompt(cv),
+          cvFacts: cvFactsPrompt(cv?.lines ?? null),
         })
       : null;
     if (analysis?.vision.lines?.length) {
       let enhanced = applyVisionReading(record.result, analysis.vision);
-      if (cv) enhanced = applyLineGeometry(enhanced, cvToGeometry(cv));
+      if (cv) enhanced = applyLineGeometry(enhanced, cvToGeometry(cv.lines));
       enhanced.aiTier = analysis.usedPaid ? "paid" : "free";
       if (enhanced.report) {
-        Object.assign(enhanced.report.highlights, deriveLuckyHighlights(record.ownerKey, record.personName));
+        Object.assign(enhanced.report.highlights, deriveLuckyHighlights(cv?.shape ?? null, record.image));
       }
       record.result = enhanced;
       await store.saveScan(record); // cache so we don't re-call the model

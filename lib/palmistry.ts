@@ -568,22 +568,31 @@ function hashString(s: string): number {
  * highest-probability default every time (observed live: always "Thursday" /
  * "7" regardless of the actual hand).
  *
- * Tried deriving these from the photo's CV trace (line lengthClass / traced
- * point count) first, but two independently-taken photos of the same real
- * hand vary more than that tolerates — different zoom, pose, distance shift
- * the trace enough to flip buckets, so the "same hand" case broke instead
- * (observed live). The right identity to key off is WHO the palm belongs to,
- * not the photo's pixels: ownerKey + the declared personName (the same field
- * added so a friend's scan doesn't collide with the account owner's own).
- * Same person -> identical seed every time, no photo-noise dependency at
- * all; a different person (different account, or a different declared name
- * under one account) -> a different seed.
+ * Tried two earlier approaches:
+ *  1. Raw CV line points / traced point count — too sensitive to retake
+ *     noise (angle, lighting, distance), so "same hand, different photo"
+ *     broke (observed live).
+ *  2. Account + declared person name — stable, but ties the result to WHO
+ *     is logged in rather than the actual hand, which doesn't match what
+ *     this product wants: two different real people's hands should differ
+ *     regardless of login state, and login/account issues shouldn't be able
+ *     to make two different hands look identical.
+ *
+ * Current approach: hand-geometry RATIOS (finger-length / palm-aspect,
+ * from MediaPipe landmarks) instead of raw coordinates. Ratios cancel out
+ * camera distance/zoom almost entirely, so they're stable for retakes of
+ * the SAME hand (verified: identical across a real retake at 1-decimal
+ * precision) while still varying across different people's actual hand
+ * proportions — purely photo-derived, no account/identity involved at all.
  */
 export function deriveLuckyHighlights(
-  ownerKey: string,
-  personName?: string
+  shape: { indexRatio: number; ringRatio: number; pinkyRatio: number; thumbRatio: number; aspectRatio: number } | null,
+  image: string
 ): { luckyNumber: string; luckyColor: string; luckyDay: string } {
-  const seed = hashString(`${ownerKey}|${personName || "self"}`);
+  const seedSrc = shape
+    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.thumbRatio}-${shape.aspectRatio}`
+    : image;
+  const seed = hashString(seedSrc);
   return {
     luckyNumber: LUCKY_NUMBERS[Math.floor(rand(seed, 11) * LUCKY_NUMBERS.length)],
     luckyColor: LUCKY_COLORS[Math.floor(rand(seed, 13) * LUCKY_COLORS.length)],

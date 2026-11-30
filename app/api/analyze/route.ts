@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
       lines: ["life", "heart", "head", "fate"],
       report: true,
       allowPaid,
-      cvFacts: cvFactsPrompt(cv),
+      cvFacts: cvFactsPrompt(cv?.lines ?? null),
     });
 
     // AI unavailable (outage / no credit). Never fabricate a reading.
@@ -165,13 +165,14 @@ export async function POST(req: NextRequest) {
 
     let full = applyVisionReading(geometry, vision);
     if (geo) full = applyLineGeometry(full, geo); // exact AI-traced overlay (fate line)
-    if (cv) full = applyLineGeometry(full, cvToGeometry(cv)); // deterministic CV overlay wins for heart/head/life
+    if (cv) full = applyLineGeometry(full, cvToGeometry(cv.lines)); // deterministic CV overlay wins for heart/head/life
     full.aiTier = usedPaid ? "paid" : "free";
     // "Lucky" fields have no real signal to ground an LLM guess in, so at
     // temperature:0 the model just returns the same default for every photo
-    // (observed: always "Thursday"/"7"). Derive them from who this reading
-    // is for instead — stable per person, varies across different people.
-    if (full.report) Object.assign(full.report.highlights, deriveLuckyHighlights(ownerKey, name));
+    // (observed: always "Thursday"/"7"). Derive them from the hand's own
+    // measured proportions — stable per hand, varies across different hands,
+    // independent of account/login.
+    if (full.report) Object.assign(full.report.highlights, deriveLuckyHighlights(cv?.shape ?? null, image));
     await store.saveScan({ id, ownerKey, result: full, paid: true, image, personName: name, createdAt });
     await track("scan_created", { ownerKey, scanId: id });
     if (usedPaid) await track("paid_scan_ip", { ownerKey: ip, scanId: id });
