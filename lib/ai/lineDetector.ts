@@ -10,17 +10,22 @@ export type CVLines = Record<"heart" | "head" | "life", CVLine>;
 
 /**
  * Hand-geometry ratios (finger-length / palm-aspect) from MediaPipe
- * landmarks, rounded to 1 decimal. Ratios instead of raw coordinates —
- * cancels out camera distance/zoom, so the same physical hand photographed
- * differently still produces the same values (verified against a real
- * retake: identical at this precision), while still varying across
- * genuinely different hands' proportions.
+ * landmarks. Ratios instead of raw coordinates — cancels out camera
+ * distance/zoom, so the same physical hand photographed differently still
+ * produces close-to-identical values, while still varying across genuinely
+ * different hands' proportions.
+ *
+ * thumbRatio was dropped (measured across 4 real retakes of the same hand,
+ * it swung as much as the typical difference between two different
+ * people's hands — pure noise). ringRatio/aspectRatio round to a wider
+ * step than index/pinky since the same real-retake data showed they're
+ * noisier; see palm-line-detector/app/main.py's hand_shape_ratios for the
+ * measurements this was picked from.
  */
 export interface HandShape {
   indexRatio: number;
   ringRatio: number;
   pinkyRatio: number;
-  thumbRatio: number;
   aspectRatio: number;
 }
 

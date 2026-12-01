@@ -580,17 +580,25 @@ function hashString(s: string): number {
  *
  * Current approach: hand-geometry RATIOS (finger-length / palm-aspect,
  * from MediaPipe landmarks) instead of raw coordinates. Ratios cancel out
- * camera distance/zoom almost entirely, so they're stable for retakes of
- * the SAME hand (verified: identical across a real retake at 1-decimal
- * precision) while still varying across different people's actual hand
- * proportions — purely photo-derived, no account/identity involved at all.
+ * camera distance/zoom almost entirely — purely photo-derived, no
+ * account/identity involved at all. The first version of this (5 ratios
+ * all rounded to 1 decimal, string-concatenated into one hash) was found
+ * to still be unstable: measured against 4 real retakes of one physical
+ * hand taken seconds apart, 3 of the 5 ratios landed in a different
+ * 1-decimal bucket at least once, and since any single differing field
+ * changes the whole hash, this meant "same hand, different result" was
+ * already happening live. Fixed by dropping the noisiest field
+ * (thumbRatio) and widening the bucket step on the next-noisiest two
+ * (ring/aspect) — see HandShape in lib/ai/lineDetector.ts and
+ * hand_shape_ratios() in palm-line-detector/app/main.py for the
+ * measurements this was tuned from.
  */
 export function deriveLuckyHighlights(
-  shape: { indexRatio: number; ringRatio: number; pinkyRatio: number; thumbRatio: number; aspectRatio: number } | null,
+  shape: { indexRatio: number; ringRatio: number; pinkyRatio: number; aspectRatio: number } | null,
   image: string
 ): { luckyNumber: string; luckyColor: string; luckyDay: string } {
   const seedSrc = shape
-    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.thumbRatio}-${shape.aspectRatio}`
+    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.aspectRatio}`
     : image;
   const seed = hashString(seedSrc);
   return {
