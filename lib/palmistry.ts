@@ -365,15 +365,10 @@ function buildReport(lines: Record<LineKey, PalmLine>, f: PalmFeatures): Premium
   );
   const decade = 25 + Math.floor(rand(seed, 5) * 12); // late 20s–30s turning point
   const archetypes = ["The Visionary Builder", "The Warm Strategist", "The Creative Maverick", "The Steady Achiever", "The Magnetic Connector"];
-  const colors = ["Emerald", "Sapphire Blue", "Gold", "Crimson", "Violet"];
-  const days = ["Monday", "Wednesday", "Thursday", "Friday", "Sunday"];
 
   return {
     highlights: {
       archetype: archetypes[Math.floor(rand(seed, 7) * archetypes.length)],
-      luckyNumber: String(1 + Math.floor(rand(seed, 8) * 9)),
-      luckyColor: colors[Math.floor(rand(seed, 9) * colors.length)],
-      luckyDay: days[Math.floor(rand(seed, 10) * days.length)],
     },
     destiny: {
       title: "Your Destiny",
@@ -544,78 +539,6 @@ export function applyLineGeometry(
     return { ...line, points: pts, path: smoothPath(pts) };
   });
   return { ...full, lines };
-}
-
-const LUCKY_NUMBERS = ["3", "7", "9", "11", "13", "17", "21", "22"];
-const LUCKY_COLORS = [
-  "Emerald Green", "Sapphire Blue", "Crimson Red", "Royal Violet", "Sunset Orange",
-  "Golden Yellow", "Rose Pink", "Midnight Teal", "Lavender", "Burnt Amber",
-];
-const LUCKY_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-/** FNV-1a over an arbitrary string — same hashing approach as hashLandmarks. */
-function hashString(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
-
-/**
- * "Lucky number/color/day" have no real palmistry meaning to ground them in,
- * so an LLM asked to "pick one" at temperature:0 just returns its single
- * highest-probability default every time (observed live: always "Thursday" /
- * "7" regardless of the actual hand).
- *
- * Tried two earlier approaches:
- *  1. Raw CV line points / traced point count — too sensitive to retake
- *     noise (angle, lighting, distance), so "same hand, different photo"
- *     broke (observed live).
- *  2. Account + declared person name — stable, but ties the result to WHO
- *     is logged in rather than the actual hand, which doesn't match what
- *     this product wants: two different real people's hands should differ
- *     regardless of login state, and login/account issues shouldn't be able
- *     to make two different hands look identical.
- *
- * Current approach: hand-geometry RATIOS (finger-length / palm-aspect,
- * from MediaPipe landmarks) instead of raw coordinates. Ratios cancel out
- * camera distance/zoom almost entirely — purely photo-derived, no
- * account/identity involved at all. The first version of this (5 ratios
- * all rounded to 1 decimal, string-concatenated into one hash) was found
- * to still be unstable: measured against 4 real retakes of one physical
- * hand taken seconds apart, 3 of the 5 ratios landed in a different
- * 1-decimal bucket at least once, and since any single differing field
- * changes the whole hash, this meant "same hand, different result" was
- * already happening live. Fixed by dropping the noisiest field
- * (thumbRatio) and widening the bucket step on the next-noisiest two
- * (ring/aspect) — see HandShape in lib/ai/lineDetector.ts and
- * hand_shape_ratios() in palm-line-detector/app/main.py for the
- * measurements this was tuned from.
- *
- * A left and right hand of the SAME person are anatomically similar enough
- * that they land in the identical shape bucket (confirmed: two real
- * retake pairs of one person's left vs right hand, same 4-field bucket
- * both times) — no amount of ratio-tuning fixes that, since it isn't
- * noise, it's genuine anatomical similarity. `handedness` (from the app's
- * left/right selector) is folded into the seed to tell those two scans
- * apart; it's a user-selected, zero-noise value, so it can't introduce
- * the retake-instability problem this function exists to avoid.
- */
-export function deriveLuckyHighlights(
-  shape: { indexRatio: number; ringRatio: number; pinkyRatio: number; aspectRatio: number } | null,
-  image: string,
-  handedness?: "Left" | "Right" | "Unknown"
-): { luckyNumber: string; luckyColor: string; luckyDay: string } {
-  const seedSrc = shape
-    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.aspectRatio}-${handedness ?? "Unknown"}`
-    : image;
-  const seed = hashString(seedSrc);
-  return {
-    luckyNumber: LUCKY_NUMBERS[Math.floor(rand(seed, 11) * LUCKY_NUMBERS.length)],
-    luckyColor: LUCKY_COLORS[Math.floor(rand(seed, 13) * LUCKY_COLORS.length)],
-    luckyDay: LUCKY_DAYS[Math.floor(rand(seed, 17) * LUCKY_DAYS.length)],
-  };
 }
 
 /**

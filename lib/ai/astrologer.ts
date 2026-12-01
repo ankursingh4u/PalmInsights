@@ -33,9 +33,7 @@ function readingContext(result: AnalysisResult): string {
   }
   const r = result.report;
   if (r) {
-    parts.push(
-      `Archetype: ${r.highlights.archetype}. Lucky number ${r.highlights.luckyNumber}, color ${r.highlights.luckyColor}, day ${r.highlights.luckyDay}.`
-    );
+    parts.push(`Archetype: ${r.highlights.archetype}.`);
     for (const key of ["destiny", "career", "wealth", "luck", "love", "vibe"] as const) {
       const s = r[key];
       if (s) parts.push(`${s.title}: ${s.body.join(" ")}`);

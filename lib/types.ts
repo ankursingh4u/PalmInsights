@@ -47,9 +47,6 @@ export interface ReportSection {
 /** Shareable, at-a-glance premium highlights. */
 export interface ReportHighlights {
   archetype: string; // a catchy palm "personality type", e.g. "The Visionary Builder"
-  luckyNumber: string;
-  luckyColor: string;
-  luckyDay: string;
 }
 
 export interface PremiumReport {

@@ -37,9 +37,6 @@ const ReportSectionSchema = z.object({
 
 const HighlightsSchema = z.object({
   archetype: z.string(),
-  luckyNumber: z.string(),
-  luckyColor: z.string(),
-  luckyDay: z.string(),
 });
 
 const ReportSchema = z.object({
@@ -99,11 +96,8 @@ function jsonSchema(includeReport: boolean) {
       additionalProperties: false,
       properties: {
         archetype: { type: "string", description: "a catchy 2-4 word palm personality type, e.g. 'The Visionary Builder'" },
-        luckyNumber: { type: "string" },
-        luckyColor: { type: "string" },
-        luckyDay: { type: "string", description: "a day of the week" },
       },
-      required: ["archetype", "luckyNumber", "luckyColor", "luckyDay"],
+      required: ["archetype"],
     };
     properties.report = {
       type: "object",
@@ -144,7 +138,7 @@ function userPrompt(keys: LineKey[], includeReport: boolean, cvFacts = ""): stri
   let p = `First decide if this image clearly shows a readable human palm. If not, set isPalm=false, give a short reason, and return an empty lines array. If it IS a clear palm, set isPalm=true and read these lines: ${names}. For each line give a pattern, an integer confidence (0-100), a one-line summary, and a 2-4 bullet interpretation based on what you actually observe in this specific palm.${cvFacts}`;
   if (includeReport) {
     p += ` Also produce a premium "report" synthesized from the head, fate, heart and life lines (and overall hand shape) you observe in THIS palm. Audience: Gen-Z (US/EU). Tone: hyped, confident, manifestation / "main-character energy" — about career, money, luck and love (NOT marriage or kids). It must contain:
-- highlights: { archetype (a catchy 2-4 word palm personality type), luckyNumber, luckyColor, luckyDay (a weekday) } — make these feel personal to this palm.
+- highlights: { archetype (a catchy 2-4 word palm personality type) } — make it feel personal to this palm.
 - destiny ("Your Path"): the big-picture life story and the era you're stepping into.
 - career ("Career & Success"): work strengths, your zone of genius, when you level up / blow up.
 - wealth ("Money & Wealth"): earning style, financial glow-up, when the money flows.

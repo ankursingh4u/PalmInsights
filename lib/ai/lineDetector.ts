@@ -8,30 +8,8 @@ export interface CVLine {
 
 export type CVLines = Record<"heart" | "head" | "life", CVLine>;
 
-/**
- * Hand-geometry ratios (finger-length / palm-aspect) from MediaPipe
- * landmarks. Ratios instead of raw coordinates — cancels out camera
- * distance/zoom, so the same physical hand photographed differently still
- * produces close-to-identical values, while still varying across genuinely
- * different hands' proportions.
- *
- * thumbRatio was dropped (measured across 4 real retakes of the same hand,
- * it swung as much as the typical difference between two different
- * people's hands — pure noise). ringRatio/aspectRatio round to a wider
- * step than index/pinky since the same real-retake data showed they're
- * noisier; see palm-line-detector/app/main.py's hand_shape_ratios for the
- * measurements this was picked from.
- */
-export interface HandShape {
-  indexRatio: number;
-  ringRatio: number;
-  pinkyRatio: number;
-  aspectRatio: number;
-}
-
 export interface CVResult {
   lines: CVLines;
-  shape: HandShape | null;
 }
 
 // The service itself answers in ~7-9s standalone, but /api/analyze fires this
@@ -68,7 +46,7 @@ export async function detectLinesCV(image: string): Promise<CVResult | null> {
       console.warn(`[lineDetector] no grounding: ${data.reason ?? "unknown"}`);
       return null;
     }
-    return { lines: data.lines as CVLines, shape: (data.shape as HandShape) ?? null };
+    return { lines: data.lines as CVLines };
   } catch (err) {
     console.error(`[lineDetector] call failed: ${(err as Error).message}`);
     return null;

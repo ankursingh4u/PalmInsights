@@ -26,11 +26,6 @@ export function ReportView({ report }: { report: PremiumReport }) {
               <h3 className="mt-2 font-display text-2xl font-semibold">{h.archetype}</h3>
             </>
           )}
-          <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
-            <Highlight label="Lucky #" value={h.luckyNumber} />
-            <Highlight label="Color" value={h.luckyColor} />
-            <Highlight label="Day" value={h.luckyDay} />
-          </div>
         </div>
       )}
 
@@ -55,15 +50,6 @@ export function ReportView({ report }: { report: PremiumReport }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function Highlight({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-white/5 py-3">
-      <div className="text-xs uppercase tracking-wide text-white/45">{label}</div>
-      <div className="mt-1 font-semibold text-white">{value || "—"}</div>
     </div>
   );
 }
