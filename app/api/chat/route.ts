@@ -8,9 +8,9 @@ import { enforceRateLimit } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
-// Free-tier Gemini chat, still abuse-resistant: each owner gets this many
-// astrologer replies per UTC day, then must wait until tomorrow.
-const MAX_CHAT_MESSAGES_PER_DAY = 10;
+// Each owner gets this many astrologer replies per UTC day, then must wait
+// until tomorrow — an AI-cost control, not a paywall (chat is free).
+const MAX_CHAT_MESSAGES_PER_DAY = 5;
 
 const BodySchema = z.object({
   scanId: z.string().min(1),

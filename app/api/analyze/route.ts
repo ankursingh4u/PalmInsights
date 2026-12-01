@@ -15,10 +15,10 @@ import { issueUnlockToken } from "@/lib/token";
 // must sign up to read for more people.
 const ANON_FREE_READINGS = 1;
 
-// Paid-tier (best accuracy) palm reads per owner per day; beyond this, scans
-// fall back to the free Gemini tier instead of being blocked or charged more.
-// Temporarily raised for testing — revisit before real launch.
-const PAID_SCANS_PER_DAY = 20;
+// Paid-tier (best accuracy) palm reads per owner per day; beyond this,
+// scanning is blocked for the rest of the day (the app is fully free, so
+// this is purely an AI-cost control, not a paywall).
+const PAID_SCANS_PER_DAY = 3;
 
 export const runtime = "nodejs";
 
