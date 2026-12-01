@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
     // (observed: always "Thursday"/"7"). Derive them from the hand's own
     // measured proportions — stable per hand, varies across different hands,
     // independent of account/login.
-    if (full.report) Object.assign(full.report.highlights, deriveLuckyHighlights(cv?.shape ?? null, image));
+    if (full.report) Object.assign(full.report.highlights, deriveLuckyHighlights(cv?.shape ?? null, image, handedness));
     await store.saveScan({ id, ownerKey, result: full, paid: true, image, personName: name, createdAt });
     await track("scan_created", { ownerKey, scanId: id });
     if (usedPaid) await track("paid_scan_ip", { ownerKey: ip, scanId: id });

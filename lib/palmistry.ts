@@ -592,13 +592,23 @@ function hashString(s: string): number {
  * (ring/aspect) — see HandShape in lib/ai/lineDetector.ts and
  * hand_shape_ratios() in palm-line-detector/app/main.py for the
  * measurements this was tuned from.
+ *
+ * A left and right hand of the SAME person are anatomically similar enough
+ * that they land in the identical shape bucket (confirmed: two real
+ * retake pairs of one person's left vs right hand, same 4-field bucket
+ * both times) — no amount of ratio-tuning fixes that, since it isn't
+ * noise, it's genuine anatomical similarity. `handedness` (from the app's
+ * left/right selector) is folded into the seed to tell those two scans
+ * apart; it's a user-selected, zero-noise value, so it can't introduce
+ * the retake-instability problem this function exists to avoid.
  */
 export function deriveLuckyHighlights(
   shape: { indexRatio: number; ringRatio: number; pinkyRatio: number; aspectRatio: number } | null,
-  image: string
+  image: string,
+  handedness?: "Left" | "Right" | "Unknown"
 ): { luckyNumber: string; luckyColor: string; luckyDay: string } {
   const seedSrc = shape
-    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.aspectRatio}`
+    ? `${shape.indexRatio}-${shape.ringRatio}-${shape.pinkyRatio}-${shape.aspectRatio}-${handedness ?? "Unknown"}`
     : image;
   const seed = hashString(seedSrc);
   return {
