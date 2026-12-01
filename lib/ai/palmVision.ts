@@ -411,13 +411,17 @@ function validPts(p: unknown): { x: number; y: number }[] {
 }
 
 export async function detectLineGeometry(image: string): Promise<LinePoints | null> {
-  if (!aiEnabled || !config.ai.openaiKey || !image) return null;
+  // Uses OpenRouter (not OpenAI directly) — OPENAI_API_KEY was intentionally
+  // emptied when the project moved to OpenRouter (see chainFor), which made
+  // this function's old `!config.ai.openaiKey` guard return null on every
+  // single call, permanently disabling the fate-line trace for every scan.
+  if (!aiEnabled || !config.ai.openrouterKey || !image) return null;
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.ai.openaiKey}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.ai.openrouterKey}` },
       body: JSON.stringify({
-        model: config.ai.openaiPro, // best spatial accuracy
+        model: config.ai.openrouterModel,
         max_tokens: 2000,
         temperature: 0,
         response_format: { type: "json_schema", json_schema: { name: "palm_lines", strict: true, schema: GEO_SCHEMA } },
@@ -432,6 +436,7 @@ export async function detectLineGeometry(image: string): Promise<LinePoints | nu
           },
         ],
       }),
+      signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) return null;
     const data = await res.json();

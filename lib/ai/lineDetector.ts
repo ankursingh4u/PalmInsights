@@ -29,10 +29,14 @@ export interface CVResult {
   shape: HandShape | null;
 }
 
-// The service itself answers in ~3-4s; this leaves headroom for cold-start
-// overhead (first contact with this host from a fresh Vercel lambda) without
-// silently dropping grounding on an otherwise-healthy request.
-const DETECT_TIMEOUT_MS = 15_000;
+// The service itself answers in ~7-9s standalone, but /api/analyze fires this
+// concurrently with the vision-model call (Promise.all), and under that
+// concurrent load it was observed taking 20+s — exceeding the old 15s budget
+// on a large fraction of real requests and silently discarding CV grounding
+// (falling back to the static placeholder geometry) even though the service
+// itself was still healthy and about to respond. Raised with headroom under
+// the mobile client's 45s request timeout.
+const DETECT_TIMEOUT_MS = 30_000;
 
 /**
  * Calls the deterministic CV palm-line-detector service. Returns null on any
